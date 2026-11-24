@@ -1,20 +1,20 @@
 WITH moves AS (SELECT enclosure_id,
-                      COUNT(m.from_enclosure_id) FILTER ( WHERE m.from_enclosure_id = en.enclosure_id ) AS dep_cnt,
-                      count(*) FILTER ( WHERE m.to_enclosure_id = en.enclosure_id )                     AS arr_cnt,
-                      MAX(m.date)                                                                       AS last_move
+                      COUNT(*) FILTER ( WHERE m.from_enclosure_id = en.enclosure_id ) AS dep_cnt,
+                      COUNT(*) FILTER ( WHERE m.to_enclosure_id = en.enclosure_id )   AS arr_cnt,
+                      MAX(m.date)                                                     AS last_move
                FROM enclosure en
                         JOIN movement m ON en.enclosure_id IN (m.from_enclosure_id, to_enclosure_id)
                WHERE m.date BETWEEN '2025-01-01' AND '2025-03-31'
                GROUP BY enclosure_id),
+     -- интервалы проживания
      stays AS (SELECT m.bird_id,
-                      m.to_enclosure_id     AS enclosure_id,
-                      m.date                AS from_d,
-                      COALESCE(LEAD(m.date) OVER (PARTITION BY m.bird_id ORDER BY m.date),
-                               b.left_date) AS to_d
+                      m.to_enclosure_id                                                                 AS enclosure_id,
+                      m.date                                                                            AS from_d,
+                      COALESCE(LEAD(m.date) OVER (PARTITION BY m.bird_id ORDER BY m.date), b.left_date) AS to_d
                FROM movement m
                         JOIN bird b ON b.bird_id = m.bird_id),
 
-     days AS (SELECT generate_series('2025-01-01'::date, '2025-03-31'::date, '1 day')::date AS day),
+     days AS (SELECT generate_series('2025-01-01'::date, '2025-03-31'::date, '1 day') AS day),
 
 
      daily AS (SELECT en.enclosure_id,
@@ -29,7 +29,7 @@ WITH moves AS (SELECT enclosure_id,
 
      occupancy AS (SELECT d.enclosure_id,
                           MAX(birds_cnt)                                     AS max_birds,
-                          round(AVG(birds_cnt), 1)                           AS avg_birds,
+                          ROUND(AVG(birds_cnt), 1)                           AS avg_birds,
                           COUNT(*) FILTER ( WHERE d.birds_cnt > en.capacity) AS days_over
                    FROM daily d
                             JOIN enclosure en ON en.enclosure_id = d.enclosure_id
@@ -43,6 +43,7 @@ WITH moves AS (SELECT enclosure_id,
                             AND s.from_d <= '2025-03-31'
                             AND (s.to_d IS NULL OR s.to_d > '2025-01-01')
                           GROUP BY en.enclosure_id)
+
 
 SELECT en.number                      AS enclosure_number,
        en.status                      AS status,

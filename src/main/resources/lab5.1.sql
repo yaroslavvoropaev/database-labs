@@ -1,8 +1,9 @@
 -- сводка по породам
 WITH herd AS (SELECT b.breed_id,
                      COUNT(*)                                                                   AS birds_in_year,
-                     COUNT(*) FILTER ( WHERE b.left_date IS NULL OR b.left_date > '2025-12-31') AS birds_at_end
+                     COUNT(*) FILTER ( WHERE b.left_date IS NULL OR b.left_date > '2025-12-31' AND (tc.end_date IS NOT NULL OR tc.start_date < '2025.01.01' OR tc.start_date > '2025.12.31')) AS birds_at_end
               FROM bird b
+              LEFT JOIN transfer_contract tc ON b.bird_id = tc.bird_id
               WHERE b.birth_date <= '2025-12-31'
                 AND (b.left_date IS NULL
                   OR b.left_date >= '2025-01-01')
@@ -88,3 +89,16 @@ ORDER BY birds_at_end DESC;
 
 
 
+SELECT b.bird_id
+FROM transfer_contract tc
+         JOIN bird b on tc.bird_id = b.bird_id
+         JOIN breed br ON b.breed_id = br.breed_id
+WHERE br.name = 'Немецкий почтовый'
+  AND tc.start_date BETWEEN '2025-01-01' AND '2025-12-31';
+
+SELECT b.bird_id
+FROM bird b
+         JOIN breed br ON b.breed_id = br.breed_id
+WHERE br.name = 'Немецкий почтовый'
+  AND b.left_date IS NOT NULL
+  AND b.left_date BETWEEN '2025-01-01' AND '2025-12-31';

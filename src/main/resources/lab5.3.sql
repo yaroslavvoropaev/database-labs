@@ -9,7 +9,6 @@ WITH participants AS (SELECT fp.bird_id,
                                JOIN flight f ON fp.flight_id = f.flight_id
                       WHERE fp.status = 'завершено'
                         AND f.status = 'проведён'
-                        AND fp.place IS NOT NULL
                         AND f.start_time >= '2025-07-01'
                         AND f.start_time < '2026-01-01'),
 
@@ -42,15 +41,15 @@ WITH participants AS (SELECT fp.bird_id,
                FROM bird_stats bs
                         LEFT JOIN vet_examination vet_ex ON bs.bird_id = vet_ex.bird_id
                    AND vet_ex.exam_date >= '2025-07-01'
-                   AND vet_ex.exam_date <= bs.last_flight::date
+                   AND vet_ex.exam_date <= bs.last_flight
                GROUP BY bs.bird_id)
 
 SELECT b.ring_number                                             AS ring_number,
        b.name                                                    AS bird_name,
        br.name                                                   AS breed,
        b.sex                                                     AS sex,
-       extract(year FROM age('2025-12-31', b.birth_date)) * 12
-           + extract(month FROM age('2025-12-31', b.birth_date)) AS age_months,
+       DATE_PART('year', AGE('2025-12-31', b.birth_date)) * 12
+           + DATE_PART('month', AGE('2025-12-31', b.birth_date)) AS age_months,
        bs.flights                                                AS flights,
        bs.total_km                                               AS total_km,
        bs.avg_place                                              AS avg_place,
