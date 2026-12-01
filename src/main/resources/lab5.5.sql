@@ -9,14 +9,13 @@ FROM crosstab(
                         JOIN enclosure en ON fw.enclosure_id = en.enclosure_id
                WHERE fw.status = 'проведено'
                  AND fw.created_at BETWEEN '2025-01-01' AND '2025-06-30'
-               GROUP BY f.name, en.number
-               ORDER BY 1, 2$$,
+               GROUP BY f.name, en.number$$,
              $$SELECT number
-               FROM enclosure
-               ORDER BY number$$
+               FROM enclosure$$
      ) AS ct(feed text,
              "A-01" numeric, "A-02" numeric, "A-03" numeric, "A-04" numeric,
              "A-05" numeric, "A-06" numeric, "A-07" numeric, "A-08" numeric,
              "B-01" numeric, "B-02" numeric, "B-03" numeric, "B-04" numeric, "B-05" numeric, "B-06" numeric,
              "Q-01" numeric, "Q-02" numeric, "Q-03" numeric,
              "V-01" numeric, "V-02" numeric);
+

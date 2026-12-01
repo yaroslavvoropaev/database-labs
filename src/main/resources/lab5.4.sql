@@ -56,12 +56,13 @@ WITH months AS (SELECT g.month_start                           AS month_start,
                    WHERE tc.start_date >= '2025-01-01'
                      AND tc.start_date < '2026-01-01'
                    GROUP BY month_start),
--- динамика рождения
+
      chick_trend AS (SELECT g.month_start                                            AS month_start,
                             COALESCE(c.chicks, 0)                                    AS chicks,
                             LAG(COALESCE(c.chicks, 0)) OVER (ORDER BY g.month_start) AS prev_chicks
                      FROM GENERATE_SERIES('2024-12-01'::date, '2025-12-01'::date, '1 month') AS g(month_start)
                               LEFT JOIN chicks c ON c.month_start = g.month_start)
+
 
 SELECT m.month_name                                                               AS month_name,
        m.month_num                                                                AS month_num,
@@ -82,5 +83,4 @@ FROM months m
          LEFT JOIN feed f ON f.month_start = m.month_start
          LEFT JOIN contracts c ON c.month_start = m.month_start
 ORDER BY m.month_num;
-
 

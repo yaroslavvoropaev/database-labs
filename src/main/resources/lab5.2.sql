@@ -44,6 +44,9 @@ WITH moves AS (SELECT enclosure_id,
                             AND (s.to_d IS NULL OR s.to_d > '2025-01-01')
                           GROUP BY en.enclosure_id)
 
+SELECT *
+FROM stays;
+
 
 SELECT en.number                      AS enclosure_number,
        en.status                      AS status,

@@ -1,4 +1,4 @@
-CREATE EXTENSION IF NOT EXISTS tablefunc; -- crosstab для отчёта-матрицы
+CREATE EXTENSION IF NOT EXISTS tablefunc;
 
 DROP TABLE IF EXISTS
     transfer_contract, feed_writeoff, feed_batch, flight_participation,
