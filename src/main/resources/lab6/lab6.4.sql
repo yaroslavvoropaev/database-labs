@@ -37,7 +37,7 @@ BEGIN
     END IF;
 
     IF v_clutch_status <> 'инкубация' THEN
-        RAISE EXCEPTION 'Кладка % в статусе «%», регистрация невозможна', p_clutch_id, v_clutch_status;
+        RAISE EXCEPTION 'Кладка % в статусе %, регистрация невозможна', p_clutch_id, v_clutch_status;
     END IF;
 
     SELECT bp.male_id, bp.female_id, f.breed_id
@@ -52,9 +52,9 @@ BEGIN
         RAISE EXCEPTION 'Не передано ни одного яйца';
     END IF;
 
-    IF cardinality(p_rings) IS DISTINCT FROM v_n
-        OR cardinality(p_sexes) IS DISTINCT FROM v_n THEN
-        RAISE EXCEPTION 'Массивы яиц, номеров и пола разной длины';
+    IF cardinality(p_rings) <> v_n
+        OR cardinality(p_sexes) <> v_n THEN
+        RAISE EXCEPTION 'Массивы яиц или номеров или пола разной длины';
     END IF;
 
     IF v_n <> (SELECT COUNT(DISTINCT x) FROM unnest(p_egg_ids) AS x) THEN
@@ -67,13 +67,6 @@ BEGIN
 
     FOR i IN 1 .. v_n
         LOOP
-            IF NOT EXISTS (SELECT 1
-                           FROM egg e
-                           WHERE e.egg_id = p_egg_ids[i]
-                             AND e.clutch_id = p_clutch_id) THEN
-                RAISE EXCEPTION 'Яйцо % не относится к кладке %', p_egg_ids[i], p_clutch_id;
-            END IF;
-
             IF EXISTS (SELECT 1
                        FROM bird b
                        WHERE b.egg_id = p_egg_ids[i]) THEN
@@ -84,10 +77,6 @@ BEGIN
                        FROM bird b
                        WHERE b.ring_number = p_rings[i]) THEN
                 RAISE EXCEPTION 'Кольцевой номер % уже занят', p_rings[i];
-            END IF;
-
-            IF p_sexes[i] IS NULL OR p_sexes[i] NOT IN ('М', 'Ж') THEN
-                RAISE EXCEPTION 'Для яйца % не указан пол (М или Ж)', p_egg_ids[i];
             END IF;
         END LOOP;
 
@@ -107,6 +96,7 @@ BEGIN
                           COALESCE(LEAD(m.date) OVER (PARTITION BY m.bird_id ORDER BY m.date), b.left_date) AS to_d
                    FROM movement m
                             JOIN bird b ON b.bird_id = m.bird_id)
+
     SELECT COUNT(*)
     INTO v_busy
     FROM stays s
@@ -115,8 +105,7 @@ BEGIN
       AND (s.to_d IS NULL OR s.to_d > p_date);
 
     IF v_busy + v_n > v_capacity THEN
-        RAISE EXCEPTION 'Вольер %: не хватает % мест (вместимость %, занято %, птенцов %)',
-            v_number, v_busy + v_n - v_capacity, v_capacity, v_busy, v_n;
+        RAISE EXCEPTION 'В Вольере % не хватает мест', v_number;
     END IF;
 
     p_bird_ids := '{}';
@@ -140,3 +129,46 @@ BEGIN
     p_count := v_n;
 END;
 $$;
+
+--негатив
+
+BEGIN;
+
+INSERT INTO clutch (clutch_id, pair_id, enclosure_id, date, egg_count, status)
+    OVERRIDING SYSTEM VALUE
+VALUES (1000, 150, 9, '2026-11-10', 1, 'инкубация');
+
+INSERT INTO egg (egg_id, clutch_id, date)
+    OVERRIDING SYSTEM VALUE
+VALUES (1001, 1000, '2026-11-10');
+
+CALL register_brood(1000, ARRAY[1001], ARRAY['LN-11'], ARRAY['М'], 2, NULL, NULL);
+
+ROLLBACK;
+
+
+--позитив
+
+BEGIN;
+
+INSERT INTO clutch (clutch_id, pair_id, enclosure_id, date, egg_count, status)
+    OVERRIDING SYSTEM VALUE
+VALUES (1000, 150, 9, '2026-11-10', 2, 'инкубация');
+
+INSERT INTO egg (egg_id, clutch_id, date)
+    OVERRIDING SYSTEM VALUE
+VALUES (1001, 1000, '2026-11-10'),
+       (1002, 1000, '2026-11-12');
+
+CALL register_brood(1000, ARRAY[1001, 1002], ARRAY['ZZ-97', 'ZZ-98'], ARRAY['М', 'Ж'], 2, NULL, NULL);
+
+SELECT b.bird_id, b.ring_number, b.sex, b.father_id, b.mother_id, b.breed_id, e.number AS enclosure
+FROM bird b
+         JOIN movement m ON m.bird_id = b.bird_id
+         JOIN enclosure e ON e.enclosure_id = m.to_enclosure_id
+WHERE b.egg_id IN (1001, 1002)
+ORDER BY b.bird_id;
+
+SELECT clutch_id, status FROM clutch WHERE clutch_id = 1000;
+
+ROLLBACK;

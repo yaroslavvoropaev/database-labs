@@ -1,5 +1,3 @@
-DROP PROCEDURE IF EXISTS transfer_birds;
-
 CREATE OR REPLACE PROCEDURE transfer_birds(
     IN p_bird_ids integer[],
     IN p_buyer_id integer,
@@ -79,8 +77,7 @@ BEGIN
                 AND (end_date IS NULL OR end_date > p_date)
             RETURNING pair_id
         LOOP
-            RAISE NOTICE 'Пара % прекращена %: птица передана по договору',
-                v_pair_id, p_date;
+            RAISE NOTICE 'Пара % прекращена %: птица передана по договору', v_pair_id, p_date;
         END LOOP;
 
     DELETE
@@ -101,7 +98,7 @@ $$;
 
 BEGIN;
 
-CALL transfer_birds(ARRAY [167], 5, 2, true, 'Цена 5000 руб.', NULL, NULL);
+CALL transfer_birds(ARRAY [167], 5, 2, true, 'Цена 5000', NULL, NULL);
 
 SELECT bird_id, type, start_date, status, conditions
 FROM transfer_contract
@@ -135,7 +132,7 @@ SELECT pair_id, male_id, female_id, end_date
 FROM breeding_pair
 WHERE pair_id IN (150, 179);
 
-CALL transfer_birds(ARRAY[253, 65], 5, 2, false, NULL, NULL, NULL);
+CALL transfer_birds(ARRAY [253, 65], 5, 2, false, NULL, NULL, NULL);
 
 SELECT contract_id, bird_id, type, status
 FROM transfer_contract

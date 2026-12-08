@@ -89,8 +89,6 @@ WHERE male_id = 167
 
 ROLLBACK;
 
--- негатив: дед и внучка без разршения
-
 BEGIN;
 
 INSERT INTO breeding_pair (male_id, female_id, start_date)
@@ -115,3 +113,19 @@ INSERT INTO breeding_pair (male_id, female_id, start_date, end_date)
 VALUES (45, 167, '2025-08-01', '2025-08-31');
 
 ROLLBACK;
+
+
+-- НОВЫЙ ПРИМЕР
+
+BEGIN;
+
+-- дед 1 и внучка 180
+INSERT INTO breeding_pair (male_id, female_id, start_date)
+VALUES (1, 180, '2026-12-10');
+
+ROLLBACK;
+
+SELECT bird_id, sex, father_id, mother_id
+FROM bird
+WHERE bird_id IN (1, 72, 180)
+ORDER BY bird_id;
